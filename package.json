@@ -9,7 +9,12 @@
     "lint": "eslint"
   },
   "dependencies": {
+    "@pushchain/core": "^1.1.40",
+    "axios": "^1.13.2",
+    "ether": "^0.0.9",
+    "ethers": "^6.15.0",
     "next": "16.0.3",
+    "push-x402": "^0.2.3",
     "react": "19.2.0",
     "react-dom": "19.2.0"
   },
