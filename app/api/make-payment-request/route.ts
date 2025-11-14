@@ -28,11 +28,13 @@ export async function POST(request: NextRequest) {
 
     // Create x402 client with private key for seamless payments
     // SDK now calls facilitator contract directly - no payment endpoint needed!
+    // SDK automatically reads from environment variables (PUSH_X402_*) if set
+    // All config options are optional - SDK uses sensible defaults
     const client = createX402Client({
       privateKey: privateKey,
-      facilitatorAddress: '0x30C833dB38be25869B20FdA61f2ED97196Ad4aC7',
-      chainId: 42101,
-      pushChainRpcUrl: 'https://evm.rpc-testnet-donut-node1.push.org/',
+      // facilitatorAddress, chainId, and pushChainRpcUrl have defaults or can use env vars
+      // Can also use network: 'push-testnet' or 'push-mainnet' preset
+      debug: process.env.NODE_ENV === 'development', // Enable debug logging in dev
       onPaymentStatus: (status: string) => {
         paymentStatusMessage = status;
         console.log('[Payment status]:', status);

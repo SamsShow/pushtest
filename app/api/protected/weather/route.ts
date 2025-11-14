@@ -31,15 +31,16 @@ export async function GET(request: NextRequest) {
     });
 
     // Return 402 Payment Required with payment requirements
+    // facilitator is optional - SDK uses default if not provided
     return NextResponse.json(
       {
         scheme: 'exact',
         amount: '0.001', // Amount in PUSH tokens
         currency: 'PUSH',
-        recipient: sellerAddress, // Seller wallet address
+        recipient: sellerAddress, // Seller wallet address (required)
         network: 'push',
         chainId: 42101, // Push Chain testnet
-        facilitator: '0x30C833dB38be25869B20FdA61f2ED97196Ad4aC7', // Facilitator address
+        // facilitator is optional - SDK has default: 0x30C833dB38be25869B20FdA61f2ED97196Ad4aC7
       },
       {
         status: 402,

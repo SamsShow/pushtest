@@ -57,17 +57,17 @@ export function usePaymentDemo() {
       let response;
       
       if (usePrivateKey) {
-        // For seamless mode: Make initial request client-side to show 402 in network tab
-        // Then process payment server-side, then retry with proof
+        // For seamless mode: First show 402 in network tab, then process payment server-side
+        const protectedUrl = '/api/protected/weather';
         
-        // Step 1: Make initial request (will get 402) - visible in browser network tab
+        // Step 1: Make initial request to show 402 in browser network tab
         setPaymentStatusMessage('Making initial request...');
-        const initialResponse = await fetch('/api/protected/weather');
+        const initialResponse = await fetch(protectedUrl);
         
         if (initialResponse.status === 402) {
           // Got 402 - now visible in network tab!
           console.log('✅ [402 Visible] Browser network tab will show 402 Payment Required');
-          setPaymentStatusMessage('402 Payment Required - Processing payment...');
+          setPaymentStatusMessage('402 Payment Required - Processing payment server-side...');
           
           const paymentRequirements = await initialResponse.json();
           console.log('[Payment requirements]:', paymentRequirements);
@@ -95,7 +95,7 @@ export function usePaymentDemo() {
 
           // Step 3: Retry request with payment proof - visible in network tab as 200
           setPaymentStatusMessage('Retrying request with payment proof...');
-          const finalResponse = await fetch('/api/protected/weather', {
+          const finalResponse = await fetch(protectedUrl, {
             headers: {
               'X-PAYMENT': JSON.stringify(paymentResult.paymentProof),
             },
@@ -143,7 +143,7 @@ export function usePaymentDemo() {
 
           // Set request headers
           setRequestHeaders({
-            'X-PAYMENT': 'Automatically handled by x402Axios',
+            'X-PAYMENT': 'Automatically handled by push-x402 SDK',
           });
         } else {
           // Unexpected response
@@ -158,23 +158,38 @@ export function usePaymentDemo() {
         return;
       } else {
         // Use wallet provider mode (requires user approval)
-        const client = createX402Client({
-          baseURL: typeof window !== 'undefined' ? window.location.origin : 'http://localhost:3000',
-          walletProvider: walletProvider,
-          facilitatorAddress: '0x30C833dB38be25869B20FdA61f2ED97196Ad4aC7',
-          chainId: 42101,
-          pushChainRpcUrl: 'https://evm.rpc-testnet-donut-node1.push.org/',
-          onPaymentStatus: (status: string) => {
-            setPaymentStatusMessage(status);
-            console.log('[Payment status]:', status);
-          },
-        });
-
-        // Make request to protected endpoint
+        // First make a regular request to show 402 in network tab, then use SDK to process payment
         const protectedUrl = '/api/protected/weather';
-        console.log('[Making request to]:', protectedUrl);
+        const baseURL = typeof window !== 'undefined' ? window.location.origin : 'http://localhost:3000';
         
-        response = await client.get(protectedUrl);
+        // Step 1: Make initial request to show 402 in browser network tab
+        setPaymentStatusMessage('Making initial request...');
+        const initialResponse = await fetch(protectedUrl);
+        
+        if (initialResponse.status === 402) {
+          // Got 402 - now visible in network tab!
+          console.log('✅ [402 Visible] Browser network tab will show 402 Payment Required');
+          setPaymentStatusMessage('402 Payment Required - Processing payment with SDK...');
+          
+          // Step 2: Use SDK to process payment and retry
+          const client = createX402Client({
+            baseURL: baseURL,
+            walletProvider: walletProvider,
+            // facilitatorAddress, chainId, and pushChainRpcUrl have defaults - only specify if different
+            // Can also use network: 'push-testnet' preset instead
+            debug: true, // Enable debug logging to see SDK flow
+            onPaymentStatus: (status: string) => {
+              setPaymentStatusMessage(status);
+              console.log('[Payment status]:', status);
+            },
+          });
+          
+          console.log('[Using SDK] SDK will process payment and retry request...');
+          response = await client.get(protectedUrl);
+        } else {
+          // Unexpected response - not a 402
+          throw new Error(`Unexpected status: ${initialResponse.status}`);
+        }
       }
       
       const totalTime = Date.now() - startTime;
